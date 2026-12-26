@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cafè Pagès · Equipo</title>
+<meta name="theme-color" content="#7d1f2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pagès Equipo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <span class="brand">Cafè Pagès · Equipo</span>
+  <div class="local" role="group" aria-label="Local">
+    <button data-local="cafe">Café</button>
+    <button data-local="casa">Casa</button>
+  </div>
+</header>
+<div id="aviso" class="aviso" hidden></div>
+<main id="app" tabindex="-1"></main>
+<nav class="tabs" aria-label="Secciones">
+  <a href="#hoy" data-tab="hoy"><span class="ic">🏠</span>Hoy</a>
+  <a href="#fichar" data-tab="fichar"><span class="ic">⏱️</span>Fichar</a>
+  <a href="#checklists" data-tab="checklists"><span class="ic">✅</span>Checklists</a>
+  <a href="#rol" data-tab="rol"><span class="ic">👥</span>Mi rol</a>
+  <a href="#manual" data-tab="manual"><span class="ic">📘</span>Manual</a>
+</nav>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

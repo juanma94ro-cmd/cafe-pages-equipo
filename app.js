@@ -65,7 +65,8 @@
       if (!error) {
         state.perfil = data && data.activo ? data : null;
         ls.set("perfil", state.perfil);
-      }
+        state.errPerfil = "";
+      } else state.errPerfil = error.message || String(error.code || "");
     }
     if (!state.user && navigator.onLine) { state.perfil = null; ls.del("perfil"); }
   }
@@ -553,7 +554,7 @@
         document.querySelector(".tabs").hidden = true;
         return html(`<h1>Acceso del equipo</h1><div class="error">Conéctate a internet la primera vez para entrar.</div>`);
       }
-      if (state.user && !state.perfil) return pantallaAcceso({ t: "Tu correo (" + state.user.email + ") no está dado de alta. Pide al encargado que te dé de alta." });
+      if (state.user && !state.perfil) return pantallaAcceso({ t: state.errPerfil ? "No se ha podido comprobar tu alta (" + state.errPerfil + "). Avisa a quien gestiona la app." : "Tu correo (" + state.user.email + ") no está dado de alta. Pide al encargado que te dé de alta." });
       return pantallaAcceso();
     }
     document.querySelector(".tabs").hidden = false;

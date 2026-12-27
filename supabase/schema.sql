@@ -145,6 +145,17 @@ revoke execute on function public.fichar(text, double precision, double precisio
 revoke execute on function public.corregir_fichaje(text, text, text, timestamptz, text) from anon;
 revoke execute on function public.guardar_ubicacion(text, double precision, double precision) from anon;
 
+-- Permisos de acceso a las tablas (la seguridad fila a fila la ponen las políticas de arriba)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.perfiles to authenticated;
+grant select on public.locales to authenticated;
+grant select on public.fichajes to authenticated;
+grant select, insert on public.marcas_checklist to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.mi_email() to authenticated;
+grant execute on function public.es_equipo() to authenticated;
+grant execute on function public.es_encargado() to authenticated;
+
 -- ---------- Primer encargado ----------
 -- Cambia nombre y correo y ejecuta esta línea una vez. Después, el encargado da de alta al resto desde la app.
 -- insert into public.perfiles (email, nombre, puesto) values ('correo.del.encargado@ejemplo.com', 'Cristian', 'encargado');

@@ -97,7 +97,10 @@
       const email = document.getElementById("email").value.trim().toLowerCase();
       fa.querySelector("button").disabled = true;
       const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
-      if (error) return pantallaAcceso({ t: "No se ha podido enviar el código. Revisa el correo y la conexión." });
+      if (error) {
+        const lim = error.status === 429 || /rate limit|security purposes/i.test(error.message || "");
+        return pantallaAcceso({ t: lim ? "Se han enviado demasiados correos seguidos. Espera un rato (hasta 1 hora) y vuelve a intentarlo." : "No se ha podido enviar el código. Revisa el correo y la conexión." });
+      }
       ls.set("emailAcceso", email);
       pantallaAcceso(null, email);
     });

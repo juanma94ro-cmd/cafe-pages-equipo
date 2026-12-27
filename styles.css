@@ -59,6 +59,7 @@ h2 { font-size: 19px; margin: 20px 0 8px; }
 .sub { color: var(--suave); font-size: 15px; margin: -6px 0 14px; }
 
 /* Barra inferior */
+[hidden] { display: none !important; }
 .tabs {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
   display: grid; grid-template-columns: repeat(5, 1fr);

@@ -14,7 +14,7 @@ App instalable (PWA) para sala, barra, runner y cocina. Funciona sin internet; s
 ## Poner en marcha
 1. Supabase: crear proyecto y ejecutar `supabase/schema.sql` en el SQL Editor.
 2. Ejecutar la última línea del archivo con el correo del encargado.
-3. En Authentication > Email Templates > Magic Link, añadir `{{ .Token }}` para que el correo traiga el código de 6 cifras.
+3. En Authentication > Email Templates > Magic Link, añadir `{{ .Token }}` para que el correo traiga el código.
 4. Copiar la URL y la clave `anon` en `config.js`.
 5. Publicar la carpeta en GitHub Pages.
 6. El encargado entra, guarda la ubicación de cada local (estando dentro) e imprime los 2 QR.

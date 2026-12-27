@@ -77,7 +77,7 @@
     document.querySelector(".tabs").hidden = true;
     html(`
       <h1>Acceso del equipo</h1>
-      <p class="sub">${emailEnviado ? "Te hemos enviado un código de 6 cifras a <b>" + esc(emailEnviado) + "</b>. Escríbelo aquí." : "Escribe el correo que te ha dado de alta el encargado. Te llegará un código. Solo hay que hacerlo una vez en este móvil."}</p>
+      <p class="sub">${emailEnviado ? "Te hemos enviado un código a <b>" + esc(emailEnviado) + "</b>. Escríbelo aquí." : "Escribe el correo que te ha dado de alta el encargado. Te llegará un código. Solo hay que hacerlo una vez en este móvil."}</p>
       ${msg ? `<div class="${msg.ok ? "ok" : "error"}">${esc(msg.t)}</div>` : ""}
       ${emailEnviado ? `
       <form id="fCodigo" class="card">

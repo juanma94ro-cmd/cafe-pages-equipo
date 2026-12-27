@@ -96,7 +96,7 @@
       ev.preventDefault();
       const email = document.getElementById("email").value.trim().toLowerCase();
       fa.querySelector("button").disabled = true;
-      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
       if (error) return pantallaAcceso({ t: "No se ha podido enviar el código. Revisa el correo y la conexión." });
       ls.set("emailAcceso", email);
       pantallaAcceso(null, email);
@@ -583,7 +583,7 @@
     }
     if (CONECTADA) {
       sb.auth.onAuthStateChange(async (ev) => {
-        if (ev === "SIGNED_IN") { await cargarSesion(); sincronizar(); router(); }
+        if (ev === "SIGNED_IN" && !state.perfil) { await cargarSesion(); sincronizar(); router(); }
       });
     }
     await cargarSesion();

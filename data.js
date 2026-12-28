@@ -297,11 +297,11 @@ window.APP_DATA = {
       ],
       [
        "Entrada",
-       "Subir los automáticos y encender las luces"
+       "Subir los automáticos (breakers) y encender las luces"
       ],
       [
        "Terraza",
-       "Guardar la fregona y la escoba (vuelven dentro de paso)"
+       "Guardar la fregona y la escoba"
       ],
       [
        "Sala",
@@ -340,6 +340,82 @@ window.APP_DATA = {
    ]
   },
   {
+   "id": "cierre-mediodia",
+   "titulo": "Cierre del mediodía",
+   "hora": "16:00",
+   "grupos": [
+    {
+     "rol": "Todos",
+     "items": [
+      [
+       "Sala",
+       "Cobrar todas las mesas"
+      ],
+      [
+       "Sala",
+       "Esperar a que los clientes se vayan. No recoger encima de ellos"
+      ],
+      [
+       "Cocina",
+       "La cocina cierra a las 16:00: recoger todos los platos para que queden lavados"
+      ],
+      [
+       "Preparar",
+       "Dejar los cubiertos preparados"
+      ],
+      [
+       "Preparar",
+       "Dejar hechas las jarras de tinto de verano y sangría"
+      ],
+      [
+       "Preparar",
+       "Dejar las reservas de la noche listas"
+      ],
+      [
+       "Basura",
+       "Tirar la basura"
+      ],
+      [
+       "Basura",
+       "Tirar los vidrios (por la tarde, no por la mañana)"
+      ],
+      [
+       "Basura",
+       "Tirar las cajas al reciclaje"
+      ],
+      [
+       "Avisar",
+       "Hacer una lista de lo que falta y avisar al encargado"
+      ],
+      [
+       "Barra",
+       "Dejar la barra limpia"
+      ],
+      [
+       "Guardar",
+       "Guardar la comida"
+      ],
+      [
+       "Guardar",
+       "Guardar en la nevera las bebidas que se estropean (leche)"
+      ],
+      [
+       "Salida",
+       "La cafetera NO se apaga"
+      ],
+      [
+       "Salida",
+       "Apagar las luces"
+      ],
+      [
+       "Salida",
+       "Llevarse las llaves a casa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
    "id": "noche",
    "titulo": "Inicio del servicio de noche",
    "hora": "19:00",
@@ -353,7 +429,7 @@ window.APP_DATA = {
       ],
       [
        "Encargado",
-       "Decidir si la noche es con 3 o con 4 personas y repartir los roles"
+       "Asignar los roles según la noche (con 3 o con 4 personas)"
       ],
       [
        "Sala 1",
@@ -376,8 +452,8 @@ window.APP_DATA = {
        "Revisar postres disponibles (cheesecake, coulant, crema catalana)"
       ],
       [
-       "Barra",
-       "Vasos limpios y secos, nevera de barra llena, cambio en caja"
+       "Sala",
+       "Mise en place de barra: vasos limpios y secos, nevera de barra llena, cambio en caja"
       ]
      ]
     }
@@ -385,7 +461,7 @@ window.APP_DATA = {
   },
   {
    "id": "cierre",
-   "titulo": "Cierre",
+   "titulo": "Cierre de noche",
    "hora": "Al cerrar",
    "grupos": [
     {

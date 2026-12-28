@@ -132,10 +132,11 @@
     const finde = dia === 5 || dia === 6;
     const t = [];
     if (h >= 11 && h < 12.5) t.push(["🌅", "Apertura del mediodía", "#checklist/apertura"]);
+    if (h >= 15.75 && h < 16.75) t.push(["☕", "Cierre del mediodía", "#checklist/cierre-mediodia"]);
     if (h >= 18.5 && h < 19.75) t.push(["🌙", "Inicio del servicio de noche", "#checklist/noche"]);
     if (state.local === "cafe" && h >= 19 && h < 21) t.push(["🍻", "Tapas a 2 € (hasta las 21:00)", "#manual/horarios"]);
     if (h >= 22.5 && h < 23) t.push(["🍳", "Cocina: última comanda a las 23:00", "#manual/horarios"]);
-    if (h >= 23.25 || h < 2) t.push(["🧹", "Cierre" + (finde ? " (hoy se cierra a la 01:00)" : ""), "#checklist/cierre"]);
+    if (h >= 23.25 || h < 2) t.push(["🧹", "Cierre de noche" + (finde ? " (hoy se cierra a la 01:00)" : ""), "#checklist/cierre"]);
     return t;
   }
 
@@ -150,9 +151,11 @@
         <a class="big" href="#fichar"><span class="ic">⏱️</span>Fichar<small>Entrada y salida</small></a>
         <a class="big rojo" href="#manual/alergia"><span class="ic">⚠️</span>Cliente con alergia<small>Los 5 pasos</small></a>
         <a class="big" href="#checklist/apertura"><span class="ic">🌅</span>Apertura<small>11:45</small></a>
+        <a class="big" href="#checklist/cierre-mediodia"><span class="ic">☕</span>Cierre mediodía<small>16:00</small></a>
         <a class="big" href="#checklist/noche"><span class="ic">🌙</span>Inicio noche<small>19:00</small></a>
-        <a class="big" href="#checklist/cierre"><span class="ic">🧹</span>Cierre<small>Por rol</small></a>
+        <a class="big" href="#checklist/cierre"><span class="ic">🧹</span>Cierre noche<small>Por rol</small></a>
         <a class="big" href="#alergenos"><span class="ic">🔎</span>Alérgenos<small>Buscar un plato</small></a>
+        <a class="big" href="#manual"><span class="ic">📘</span>Manual<small>Normas y pasos</small></a>
       </div>
       <h2>Mi rol esta noche</h2>
       ${rol ? `<a class="card" href="#rol" style="display:block;text-decoration:none;color:inherit"><b>${esc(rol.nombre)}</b> · noche con ${state.noche}<br><span class="muted">${esc(rol.zona)}</span></a>`
@@ -209,7 +212,7 @@
         ${D.checklists.map((c) => {
           const total = c.grupos.reduce((s, g) => s + g.items.length, 0);
           const hechos = Object.keys(marcas(c.id)).length;
-          return `<a href="#checklist/${c.id}"><span class="ic">${c.id === "apertura" ? "🌅" : c.id === "noche" ? "🌙" : "🧹"}</span>
+          return `<a href="#checklist/${c.id}"><span class="ic">${{ apertura: "🌅", "cierre-mediodia": "☕", noche: "🌙", cierre: "🧹" }[c.id] || "✅"}</span>
             <span>${esc(c.titulo)}<br><span class="muted">${esc(c.hora)} · ${hechos} de ${total}</span></span><span class="fl">›</span></a>`;
         }).join("")}
       </div>`);

@@ -1,6 +1,6 @@
 /* Service worker: guarda la app en el móvil para que funcione sin internet.
    Al cambiar cualquier archivo de la app, sube la versión para que los móviles se actualicen. */
-const VERSION = "pages-v7";
+const VERSION = "pages-v8";
 const ARCHIVOS = [
   "./",
   "index.html",

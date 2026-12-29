@@ -429,6 +429,53 @@
   }
 
   // ---------- Panel del encargado ----------
+  let diaPanel = ""; // día elegido en la lista de fichajes (vacío = hoy)
+  function paraInput(h) { const d = new Date(h); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+
+  // Lista de fichajes de un día (de 5:00 a 5:00), con botón para cambiar la hora
+  async function pintarFichajes(nombre) {
+    const dia = diaPanel || diaServicio(), caja = document.getElementById("listaFich");
+    const ini = new Date(dia + "T05:00:00"), fin = new Date(ini); fin.setDate(fin.getDate() + 1);
+    caja.innerHTML = `<p class="muted">Cargando…</p>`;
+    const { data, error } = await sb.from("fichajes").select("*").gte("hora", ini.toISOString()).lt("hora", fin.toISOString()).order("hora", { ascending: false });
+    if (!caja.isConnected || dia !== (diaPanel || diaServicio())) return;
+    if (error) { caja.innerHTML = `<div class="error">No se han podido cargar los fichajes.</div>`; return; }
+    caja.innerHTML = `<table><tr><th>Hora</th><th>Persona</th><th>Tipo</th><th></th></tr>
+      ${data.map((x) => `<tr><td>${hhmm(x.hora)}${x.hora_original ? `<br><span class="muted">antes ${hhmm(x.hora_original)}</span>` : ""}</td>
+        <td>${esc(nombre(x.email))}<br><span class="muted">${x.local === "cafe" ? "Café" : "Casa"}</span></td><td>${x.tipo}${x.manual ? " ✏️" : ""}</td>
+        <td><button class="btn sec" style="min-height:38px;padding:4px 10px" data-edit="${x.id}">Editar</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Sin fichajes</td></tr>`}
+    </table>`;
+    caja.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => {
+      const x = data.find((y) => String(y.id) === b.dataset.edit);
+      const previo = document.getElementById("fEdit");
+      if (previo) previo.closest("tr").remove();
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="4"><form id="fEdit"><b>Cambiar la ${x.tipo} de ${esc(nombre(x.email))}</b>
+        <label for="edHora">Fecha y hora</label><input id="edHora" type="datetime-local" name="hora" required value="${paraInput(x.hora)}">
+        <label for="edMotivo">Motivo (obligatorio)</label><input id="edMotivo" type="text" name="motivo" required minlength="3">
+        <p></p><button class="btn" type="submit">Guardar cambio</button>
+        <p></p><button class="btn sec" type="button" id="edCancelar">Cancelar</button></form></td>`;
+      b.closest("tr").after(tr);
+      document.getElementById("edCancelar").addEventListener("click", () => tr.remove());
+      document.getElementById("fEdit").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target), btn = ev.target.querySelector("[type=submit]");
+        btn.disabled = true;
+        const { error } = await sb.rpc("editar_fichaje", { p_id: x.id, p_hora: new Date(fd.get("hora")).toISOString(), p_motivo: fd.get("motivo") });
+        if (error) {
+          btn.disabled = false;
+          const m = String(error.message || "");
+          return alert(m.includes("HORA_FUTURA") ? "La hora no puede ser posterior a la actual."
+            : m.includes("FALTA_MOTIVO") ? "Escribe el motivo del cambio."
+            : error.code === "PGRST202" ? "Falta actualizar la base de datos: hay que ejecutar supabase/schema.sql en Supabase."
+            : "No se ha podido guardar.");
+        }
+        alert("Hora cambiada.");
+        vistaEncargado();
+      });
+    }));
+  }
+
   async function vistaEncargado() {
     if (!CONECTADA || !state.perfil || state.perfil.puesto !== "encargado") return vistaHoy();
     if (!navigator.onLine) return html(`<h1>Panel del encargado</h1><div class="error">Necesita conexión.</div>`);
@@ -444,23 +491,22 @@
     const ultimo = {};
     fich.slice().reverse().forEach((x) => { ultimo[x.email] = x; });
     const dentro = Object.values(ultimo).filter((x) => x.tipo === "entrada");
-    const hoy = fich.filter((x) => diaServicio(x.hora) === diaServicio());
     html(`
       <h1>Panel del encargado</h1>
       <h2>Ahora dentro</h2>
       ${["cafe", "casa"].map((loc) => `<div class="card"><b>${LOCALES[loc]}</b><br>${dentro.filter((x) => x.local === loc).map((x) => `<span class="chip">${esc(nombre(x.email))} · desde ${hhmm(x.hora)}</span>`).join("") || '<span class="muted">Nadie</span>'}</div>`).join("")}
-      <h2>Fichajes de hoy</h2>
-      <div class="card" style="overflow-x:auto"><table><tr><th>Hora</th><th>Persona</th><th>Local</th><th>Tipo</th></tr>
-        ${hoy.map((x) => `<tr><td>${hhmm(x.hora)}</td><td>${esc(nombre(x.email))}</td><td>${x.local === "cafe" ? "Café" : "Casa"}</td><td>${x.tipo}${x.manual ? " ✏️" : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Sin fichajes</td></tr>`}
-      </table></div>
-      <h2>Corregir un fichaje</h2>
+      <h2>Fichajes</h2>
+      <div class="card" style="overflow-x:auto"><label for="diaFich">Día</label><input type="date" id="diaFich" value="${diaPanel || diaServicio()}" max="${diaServicio()}" style="width:100%;min-height:48px">
+        <p></p><div id="listaFich"></div>
+        <p class="muted">Al editar se guardan la hora original, quién la cambió y por qué.</p></div>
+      <h2>Añadir un fichaje que falta</h2>
       <form id="fCorr" class="card">
         <label>Persona</label><select name="email" required>${perfiles.map((x) => `<option value="${esc(x.email)}">${esc(x.nombre)}</option>`).join("")}</select>
         <label>Local</label><select name="local"><option value="cafe">Café</option><option value="casa">Casa</option></select>
         <label>Tipo</label><select name="tipo"><option value="entrada">Entrada</option><option value="salida">Salida</option></select>
         <label>Fecha y hora</label><input type="datetime-local" name="hora" required>
         <label>Motivo (obligatorio)</label><input type="text" name="motivo" required minlength="3">
-        <p></p><button class="btn" type="submit">Guardar corrección</button>
+        <p></p><button class="btn" type="submit">Añadir fichaje</button>
         <p class="muted">Queda registrado quién la hizo y por qué.</p>
       </form>
       <h2>Exportar el mes</h2>
@@ -486,11 +532,16 @@
       <a class="btn sec" href="#qr">🖨️ Imprimir los 2 QR de fichaje</a>
       <p></p><button class="btn sec" id="salir">Cerrar sesión</button>`);
 
+    pintarFichajes(nombre);
+    document.getElementById("diaFich").addEventListener("change", (ev) => {
+      diaPanel = ev.target.value === diaServicio() ? "" : ev.target.value;
+      pintarFichajes(nombre);
+    });
     document.getElementById("fCorr").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const fd = new FormData(ev.target);
       const { error } = await sb.rpc("corregir_fichaje", { p_email: fd.get("email"), p_local: fd.get("local"), p_tipo: fd.get("tipo"), p_hora: new Date(fd.get("hora")).toISOString(), p_motivo: fd.get("motivo") });
-      alert(error ? "No se ha podido guardar." : "Corrección guardada.");
+      alert(error ? "No se ha podido guardar." : "Fichaje añadido.");
       if (!error) vistaEncargado();
     });
     document.getElementById("csv").addEventListener("click", async () => {
@@ -498,8 +549,8 @@
       const ini = new Date(mes + "-01T00:00:00"), fin = new Date(ini); fin.setMonth(fin.getMonth() + 1);
       const { data, error } = await sb.from("fichajes").select("*").gte("hora", ini.toISOString()).lt("hora", fin.toISOString()).order("hora");
       if (error) return alert("No se ha podido descargar.");
-      const filas = [["Fecha", "Hora", "Nombre", "Correo", "Local", "Tipo", "Distancia (m)", "Corrección", "Motivo", "Corregido por"]]
-        .concat(data.map((x) => [new Date(x.hora).toLocaleDateString("es-ES"), hhmm(x.hora), nombre(x.email), x.email, LOCALES[x.local], x.tipo, x.distancia_m == null ? "" : Math.round(x.distancia_m), x.manual ? "Sí" : "No", x.motivo || "", x.creado_por || ""]));
+      const filas = [["Fecha", "Hora", "Nombre", "Correo", "Local", "Tipo", "Distancia (m)", "Corrección", "Motivo", "Corregido por", "Hora original"]]
+        .concat(data.map((x) => [new Date(x.hora).toLocaleDateString("es-ES"), hhmm(x.hora), nombre(x.email), x.email, LOCALES[x.local], x.tipo, x.distancia_m == null ? "" : Math.round(x.distancia_m), x.manual ? "Sí" : "No", x.motivo || "", x.creado_por || "", x.hora_original ? new Date(x.hora_original).toLocaleDateString("es-ES") + " " + hhmm(x.hora_original) : ""]));
       const csv = "\ufeff" + filas.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));

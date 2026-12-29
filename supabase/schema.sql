@@ -40,6 +40,20 @@ create table if not exists public.fichajes (
 create index if not exists fichajes_email_hora on public.fichajes (email, hora desc);
 create index if not exists fichajes_hora on public.fichajes (hora);
 
+-- Si se corrige la hora de un fichaje, la primera hora registrada se conserva aquí
+alter table public.fichajes add column if not exists hora_original timestamptz;
+
+-- Historial de cambios de hora: una fila por cada cambio, no se borra
+create table if not exists public.fichajes_cambios (
+  id           bigint generated always as identity primary key,
+  fichaje_id   bigint not null references public.fichajes(id),
+  hora_antes   timestamptz not null,
+  hora_despues timestamptz not null,
+  motivo       text not null,
+  hecho_por    text not null,
+  hecho        timestamptz not null default now()
+);
+
 -- 4. Marcas de los checklists (compartidas por todo el equipo del local)
 create table if not exists public.marcas_checklist (
   id        bigint generated always as identity primary key,
@@ -105,6 +119,24 @@ begin
   values (lower(p_email), p_local, p_tipo, p_hora, true, p_motivo, mi_email());
 end $$;
 
+-- Cambiar la hora de un fichaje que ya existe (solo encargados; se guarda la hora original)
+create or replace function public.editar_fichaje(p_id bigint, p_hora timestamptz, p_motivo text)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_antes timestamptz;
+begin
+  if not es_encargado() then raise exception 'NO_ENCARGADO'; end if;
+  if coalesce(length(trim(p_motivo)), 0) < 3 then raise exception 'FALTA_MOTIVO'; end if;
+  if p_hora is null or p_hora > now() then raise exception 'HORA_FUTURA'; end if;
+  select f.hora into v_antes from fichajes f where f.id = p_id for update;
+  if not found then raise exception 'NO_EXISTE'; end if;
+  insert into fichajes_cambios (fichaje_id, hora_antes, hora_despues, motivo, hecho_por)
+  values (p_id, v_antes, p_hora, trim(p_motivo), mi_email());
+  update fichajes set hora = p_hora, hora_original = coalesce(hora_original, v_antes),
+    manual = true, motivo = trim(p_motivo), creado_por = mi_email()
+  where id = p_id;
+end $$;
+
 -- Guardar la ubicación del local (solo encargado, estando dentro)
 create or replace function public.guardar_ubicacion(p_local text, p_lat double precision, p_lng double precision)
 returns void language plpgsql security definer set search_path = public as $$
@@ -118,6 +150,7 @@ alter table public.perfiles         enable row level security;
 alter table public.locales          enable row level security;
 alter table public.fichajes         enable row level security;
 alter table public.marcas_checklist enable row level security;
+alter table public.fichajes_cambios enable row level security;
 
 drop policy if exists perfiles_leer on public.perfiles;
 create policy perfiles_leer on public.perfiles for select using (email = mi_email() or es_encargado());
@@ -129,9 +162,12 @@ create policy perfiles_cambiar on public.perfiles for update using (es_encargado
 drop policy if exists locales_leer on public.locales;
 create policy locales_leer on public.locales for select using (es_equipo());
 
--- Los fichajes solo se crean con fichar() o corregir_fichaje(): nadie los escribe ni borra a mano.
+-- Los fichajes solo se crean con fichar() o corregir_fichaje() y se cambian con editar_fichaje(): nadie los escribe ni borra a mano.
 drop policy if exists fichajes_leer on public.fichajes;
 create policy fichajes_leer on public.fichajes for select using (email = mi_email() or es_encargado());
+
+drop policy if exists cambios_leer on public.fichajes_cambios;
+create policy cambios_leer on public.fichajes_cambios for select using (es_encargado());
 
 drop policy if exists marcas_leer on public.marcas_checklist;
 create policy marcas_leer on public.marcas_checklist for select using (es_equipo());
@@ -140,9 +176,11 @@ create policy marcas_crear on public.marcas_checklist for insert with check (es_
 
 grant execute on function public.fichar(text, double precision, double precision, double precision) to authenticated;
 grant execute on function public.corregir_fichaje(text, text, text, timestamptz, text) to authenticated;
+grant execute on function public.editar_fichaje(bigint, timestamptz, text) to authenticated;
 grant execute on function public.guardar_ubicacion(text, double precision, double precision) to authenticated;
 revoke execute on function public.fichar(text, double precision, double precision, double precision) from anon;
 revoke execute on function public.corregir_fichaje(text, text, text, timestamptz, text) from anon;
+revoke execute on function public.editar_fichaje(bigint, timestamptz, text) from anon, public;
 revoke execute on function public.guardar_ubicacion(text, double precision, double precision) from anon;
 
 -- Permisos de acceso a las tablas (la seguridad fila a fila la ponen las políticas de arriba)
@@ -150,12 +188,15 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update on public.perfiles to authenticated;
 grant select on public.locales to authenticated;
 grant select on public.fichajes to authenticated;
+grant select on public.fichajes_cambios to authenticated;
 grant select, insert on public.marcas_checklist to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 grant execute on function public.mi_email() to authenticated;
 grant execute on function public.es_equipo() to authenticated;
 grant execute on function public.es_encargado() to authenticated;
 
--- ---------- Primer encargado ----------
--- Cambia nombre y correo y ejecuta esta línea una vez. Después, el encargado da de alta al resto desde la app.
--- insert into public.perfiles (email, nombre, puesto) values ('correo.del.encargado@ejemplo.com', 'Cristian', 'encargado');
+-- ---------- Encargados ----------
+-- Puede haber varios, todos con los mismos permisos. Cambia nombre y correo y ejecuta estas líneas una vez por encargado.
+-- Después, cualquiera de ellos da de alta al resto desde la app (también a otro encargado).
+-- insert into public.perfiles (email, nombre, puesto) values ('correo.del.encargado@ejemplo.com', 'Nombre', 'encargado')
+-- on conflict (email) do update set puesto = 'encargado', activo = true;

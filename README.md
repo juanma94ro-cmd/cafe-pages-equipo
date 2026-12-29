@@ -9,11 +9,11 @@ App instalable (PWA) para sala, barra, runner y cocina. Funciona sin internet; s
 - Mi rol: noche con 3 o con 4
 - Manual: alergias (5 pasos), cobro, reservas, quejas, accidentes, normas y horarios
 - Alérgenos: buscador por plato o por alérgeno
-- Panel del encargado: quién está dentro, fichajes, correcciones, exportar mes, altas y QR
+- Panel del encargado (puede haber varios encargados): quién está dentro, fichajes por día, editar la hora de un fichaje, añadir los que faltan, exportar mes, altas y QR
 
 ## Poner en marcha
 1. Supabase: crear proyecto y ejecutar `supabase/schema.sql` en el SQL Editor.
-2. Ejecutar la última línea del archivo con el correo del encargado.
+2. Ejecutar las últimas líneas del archivo con el correo de cada encargado.
 3. En Authentication > Email Templates > Magic Link, añadir `{{ .Token }}` para que el correo traiga el código.
 4. Copiar la URL y la clave `anon` en `config.js`.
 5. Publicar la carpeta en GitHub Pages.
